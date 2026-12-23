@@ -215,7 +215,6 @@ class MyTableSQLInvestmentsList(myTableSQL.MyTableSQL):
 
             return ()
 
-
     def get_all_invest_data(self) -> list[tuple]:
 
         str_text = f'SELECT * FROM {self._str_sql_schema}.{self._str_table_name}'
@@ -251,7 +250,6 @@ class MyTableSQLInvestmentsList(myTableSQL.MyTableSQL):
         else:
 
             return []
-
 
     def get_performance_vs_date_data(self) -> list[tuple]:
 

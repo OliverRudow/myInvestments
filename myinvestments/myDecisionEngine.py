@@ -13,10 +13,23 @@ import dataclasses
 import json
 import operator
 from typing import Optional
+from jsonschema import ValidationError, validate
 from myfilebase import myFileBase
+
 
 STR_WORKING_DIRECTORY: str = '/Users/oliverrudow/PycharmProjects/Data'
 STR_JSON_FILE_NAME: str = 'rules.json'
+
+SCHEMA = {
+    "id": {"type": "integer"},
+    "name": {"type": "string"},
+    "condition": {"type": "string"},
+    "operator": {"type": "string"},
+    "param_1": {"type": "float"},
+    "param_2": {"type": "integer"},
+    "action": {"type": "string"},
+    "text": {"type": "string"}
+}
 
 
 @dataclasses.dataclass(init=False)
@@ -61,31 +74,44 @@ class MyDecisionEngine():
 
         self._str_json_file_name = self._my_file.get_entire_file_name
 
-        self._json_rules = self._load_rules(self._str_json_file_name)
+        self._load_rules()
 
         self._operators = {
+
             ">=": operator.ge,
+
             "<=": operator.le,
+
             ">": operator.gt,
+
             "<": operator.lt,
+
             "==": operator.eq
         }
 
-        print(self._json_rules)
-
-    def _load_rules(self, str_file_name: str) -> list | dict:
+    def _load_rules(self) -> None:
         """Lädt die Regeln aus der JSON-Datei."""
         try:
 
-            with open(str_file_name, 'r', encoding='utf-8') as f:
+            with open(self._str_json_file_name, 'r', encoding='utf-8') as f:
 
-                return json.load(f)
+                self._json_rules = json.load(f)
+
+                validate(instance=self._json_rules, schema=SCHEMA)
+
+        except  json.JSONDecodeError as e:
+
+            print(f"---- Syntaxfehler in {self._str_json_file_name}: {e.msg} (Zeile {e.lineno}, Spalte {e.colno})")
 
         except FileNotFoundError:
 
-            print(f"----Fehler: Datei {str_file_name} nicht gefunden.")
+            print(f"----Fehler: Datei {self._str_json_file_name} nicht gefunden.")
 
-            return []
+        except ValidationError as e:
+
+            print(f"---- Schema-Fehler: {e.message}")
+
+            return
 
     def evaluate(self, market_data):
         """
@@ -95,13 +121,18 @@ class MyDecisionEngine():
         triggered_actions = []
 
         for rule in self._json_rules:
+
             cond_type = rule["condition"]
+
             op_str = rule["operator"]
+
             p1 = rule["param_1"]  # Schwellenwert (z.B. 5%)
+
             p2 = rule["param_2"]  # Zeitraum (z.B. 1 Werktag)
 
             # Prüfen, ob der passende Operator existiert
             if op_str not in self._operators:
+
                 continue
 
             op_func = self._operators[op_str]
@@ -113,9 +144,10 @@ class MyDecisionEngine():
             if actual_value is not None:
                 # Hier passiert die Magie: z.B. op_func(5.5, 5.0) -> 5.5 >= 5.0 -> True
                 if op_func(actual_value, p1):
+
                     triggered_actions.append({
-                        "rule_id": rule["id"],
-                        "rule_name": rule["name"],
+                        "id": rule["id"],
+                        "name": rule["name"],
                         "action": rule["action"],
                         "message": rule["text"],
                         "actual_value": actual_value
@@ -126,3 +158,5 @@ class MyDecisionEngine():
 if __name__ == "__main__":
 
     my_decision_engine = MyDecisionEngine()
+    my_market_data  = {'win_percentage': {1: 9, 5: 12}}
+    print(my_decision_engine.evaluate(my_market_data))

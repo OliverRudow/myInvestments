@@ -1,23 +1,33 @@
 """myInvestments.py."""
 
+from __future__ import annotations
+
 __title__: str = "myInvestments"
 __version__: str = "0.1.0"
 __author__: str = "Oliver Rudow"
 __email__: str = "oliver.rudow@googlemail.com"
 __copyright__: str = "Copyright 2026, Brain Center Höfen"
 
-# Press ⌃R to execute it or replace it with your code.
-# Press Double ⇧ to search everywhere for classes, files, tool windows, actions, and settings.
-
 import dataclasses
-from typing import Optional
+import logging
+from typing import TYPE_CHECKING, Optional
 from mytuple import myTuple
 from mydatabase import mySQLDataBase
 from myfilebase import myFileBase
-from myinvestments import (myOrders, myOrdersDefinition, myTableSQLInvestmentsList, myInvestmentsDefinition, myExchange,
-                           myPerformanceAssessment)
+from myinvestments import (myTableSQLInvestmentsList, myInvestmentsDefinition,
+                           myPerformanceAssessment, myDecisionEngine, myTableSQLSalesList)
+from myexchangerate import myExchange
+from mystaticwatchlist import myStaticWatchList
 from myperformancewatchlist import myPerformanceWatchList
-from mytimeseries import myScoresTimeSeries, myIndustriesTimeSeriesDefinitions
+from mytimeseries import myScoresTimeSeries
+
+if TYPE_CHECKING:
+    from myorders import myOrders
+
+
+def _make_orders(*args, **kwargs) -> myOrders.MyOrders:
+    from myorders import myOrders
+    return myOrders.MyOrders(*args, **kwargs)
 
 
 STR_WORKING_DIRECTORY: str = '/Users/oliverrudow/PycharmProjects/Data'
@@ -31,12 +41,19 @@ STR_TARGET_DIRECTORY_FOR_SAFETY_COPY: str = '/Users/oliverrudow/Library/Mobile D
 
 @dataclasses.dataclass(init=False)
 class MyInvestments(mySQLDataBase.MySQLDataBase):
+    """Hauptklasse zur Verwaltung und Bewertung von Aktieninvestments.
+
+    Koordiniert Datenbankschnittstellen, Orders, Exchange-Raten,
+    Decision-Engine und Performance-Assessment.
     """
 
-    """
+    logger = logging.getLogger(__name__)
+
+    # Default-Wert für Erträge bei der Gesamtbewertung
+    EARNINGS_DEFAULT: float = 0.0
 
     # Tuple Definition
-    _index_tuple: myTuple.MyTuple = dataclasses.field(repr=False, default_factory=type(myTuple.MyTuple))
+    _index_tuple = myTuple.MyTuple
 
     _str_working_directory: str = dataclasses.field(init=False, default_factory=str)
 
@@ -47,11 +64,17 @@ class MyInvestments(mySQLDataBase.MySQLDataBase):
     _str_target_directory_for_safety_copy: str = dataclasses.field(init=False, default_factory=str)
 
     # FileBase
-    _my_file: myFileBase.MyFileBase = dataclasses.field(repr=False, default_factory=type(myFileBase.MyFileBase))
+    _my_file: myFileBase.MyFileBase = dataclasses.field(repr=False, default_factory=myFileBase.MyFileBase)
 
     # SQL Table Static Watch List
+    _my_static_list: myStaticWatchList.MyStaticWatchList = (
+        dataclasses.field(repr=False, default_factory=myStaticWatchList.MyStaticWatchList))
+
     _my_table_sql_investments_list: myTableSQLInvestmentsList.MyTableSQLInvestmentsList = (
-        dataclasses.field(repr=False, default_factory=type(myTableSQLInvestmentsList.MyTableSQLInvestmentsList)))
+        dataclasses.field(repr=False, default_factory=myTableSQLInvestmentsList.MyTableSQLInvestmentsList))
+
+    _my_table_sql_sales_list: myTableSQLSalesList.MyTableSQLSalesList = (
+        dataclasses.field(repr=False, default_factory=myTableSQLSalesList.MyTableSQLSalesList))
 
     # performance watch list
     _my_performance_watch_list: myPerformanceWatchList.MyPerformanceWatchList = dataclasses.field(repr=False,
@@ -68,25 +91,23 @@ class MyInvestments(mySQLDataBase.MySQLDataBase):
     _str_investments_earnings_column_name: str = dataclasses.field(repr=False, default='')
     _str_investments_performance_column_name: str = dataclasses.field(repr=False, default='')
 
-    _list_column_names: list = dataclasses.field(repr=False, default_factory=list)
+    _list_column_names: list[str] = dataclasses.field(repr=False, default_factory=list)
 
-    _list_distinct_isin_list: list = dataclasses.field(repr=False, default_factory=list)
+    _list_distinct_isin_list: list[str] = dataclasses.field(repr=False, default_factory=list)
 
-    _my_orders: myOrders.MyOrders = dataclasses.field(repr=False, default_factory=type(myOrders.MyOrders))
+    _my_orders: myOrders.MyOrders = dataclasses.field(repr=False, default_factory=_make_orders)
 
-    _my_exchange: myExchange.MyExchange = dataclasses.field(repr=False, default_factory=type(myExchange.MyExchange))
+    _my_exchange: myExchange.MyExchange = dataclasses.field(repr=False, default_factory=myExchange.MyExchange)
+
+    _my_decision_engine: myDecisionEngine.MyDecisionEngine = dataclasses.field(repr=False, default_factory=myDecisionEngine.MyDecisionEngine)
 
     _my_performance_assessment: myPerformanceAssessment.MyPerformanceAssessment = (
-        dataclasses.field(repr=False, default_factory=type(myPerformanceAssessment.MyPerformanceAssessment)))
+        dataclasses.field(repr=False, default_factory=myPerformanceAssessment.MyPerformanceAssessment))
 
     def __init__(self, str_working_directory: Optional[str] = None,
              str_data_base_filename: Optional[str] = None) -> None:
         super().__init__()
 
-        # init myTuple
-        self._index_tuple = myTuple.MyTuple
-
-        # init FileBase w/o Config
         self._my_file = myFileBase.MyFileBase()
 
         # init working directory for Data Base
@@ -117,20 +138,27 @@ class MyInvestments(mySQLDataBase.MySQLDataBase):
         self.set_sql_data_base_name(self._my_file.get_entire_file_name)
 
         # SQL Data Base Connection Settings
-        self.set_sql_connection_timeout(myOrdersDefinition.DATA_BASE_TIMEOUT)
+        self.set_sql_connection_timeout(myInvestmentsDefinition.DATA_BASE_TIMEOUT)
 
-        self.set_sql_connection_uri(myOrdersDefinition.DATA_BASE_CONNECTION_URI)
+        self.set_sql_connection_uri(myInvestmentsDefinition.DATA_BASE_CONNECTION_URI)
 
         # Open SQL DataBase
         self.open_sql_data_base()
+
+        self._my_static_list = myStaticWatchList.MyStaticWatchList(None,
+                                                                   self._str_working_directory,
+                                                                   STR_CURRENT_DATA_BASE_FILE_NAME)
 
         self._my_table_sql_investments_list = myTableSQLInvestmentsList.MyTableSQLInvestmentsList(
                                                             self._my_sql_connection,
                                                             self._my_sql_cursor)
 
+        self._my_table_sql_sales_list = myTableSQLSalesList.MyTableSQLSalesList(self._my_sql_connection,
+                                                            self._my_sql_cursor)
+
         self._list_column_names = self._my_table_sql_investments_list.get_column_names()
 
-        if self._list_column_names.__len__() == 0:
+        if not self._list_column_names:
 
             self._list_column_names = myInvestmentsDefinition.LIST_INVESTMENTS_COLUMN_NAMES
 
@@ -140,9 +168,11 @@ class MyInvestments(mySQLDataBase.MySQLDataBase):
 
         self._my_exchange.set_exchange_rate_table()
 
-        self._my_orders = myOrders.MyOrders(self._str_working_directory, self._str_data_base_file_name)
+        self._my_orders = _make_orders(self._str_working_directory, self._str_data_base_file_name)
 
         self._my_orders.update_orders()
+
+        self._my_decision_engine = myDecisionEngine.MyDecisionEngine()
 
         self._list_distinct_isin_list = self._my_orders.get_distinct_isin_list()
 
@@ -178,43 +208,58 @@ class MyInvestments(mySQLDataBase.MySQLDataBase):
 
     def evaluate_investments(self) -> None:
 
-        self._my_table_sql_investments_list.evaluate_investment(self._my_orders.get_overall_spending(),
-                                                                self._my_orders.get_total_position(),
-                                                                0)
+        _total_overall_spending: float = round(self._my_orders.get_overall_spending() + self.get_overall_sales_spending(), 2)
+        _total_order_position: float = round(self._my_orders.get_total_position(), 2)
+        _total_selling_position: float = round(self.get_overall_sales_selling_position(), 2)
 
-    def evaluate_individual_shares(self):
+        self._my_table_sql_investments_list.evaluate_investment(_total_overall_spending,
+                                                                _total_order_position,
+                                                                _total_selling_position)
 
-        if self._list_distinct_isin_list.__len__() > 0:
+    def evaluate_individual_shares(self) -> None:
+
+        if self._list_distinct_isin_list:
 
             for elem in self._list_distinct_isin_list:
 
-                print('------------------------------')
-                print('')
-                print(f'--- isin: {elem} ---')
-                print('')
-                print(f'--- performance change: {self._my_performance_watch_list.get_performance_change_from_one_five_twenty_days_per_quote_isin(elem)} ---')
-                print(f'--- score values: {self._my_scores_time_series.get_score_value_one_five_twenty_delta_one_per_isin(elem)} ---')
-                print('')
+                share_market_data = {'loss_percentage': self._my_performance_watch_list.get_performance_change_from_one_five_twenty_days_per_quote_isin(elem)}
+                share_market_data.update(self._my_scores_time_series.get_score_value_one_five_twenty_delta_one_per_isin(elem))
 
-                self._my_performance_assessment.set_performance_vector(
-                    self._my_orders.get_today_performance_vector_per_isin(elem))
+                result = self._my_decision_engine.evaluate(share_market_data)
 
-                self._my_performance_assessment.set_list_order_vectors(
-                    self._my_orders.get_order_vectors_per_isin(elem))
+                if len(result) > 0:
 
-                self._my_performance_assessment.calc_order_vectors_working_days()
+                    isin_name = self._my_static_list.get_quote_name_for_isin(elem)
 
-                self._my_performance_assessment.calc_order_vectors_total_performance()
+                    isin_currency = self._my_static_list.get_quote_currency_for_isin(elem)
 
-                self._my_performance_assessment.calc_order_vectors_overall_score_change()
+                    isin_orders =  self._my_orders.get_order_ids_per_isin(elem)
 
-                self._my_performance_assessment.calc_order_vectors_analyst_change()
+                    self.logger.info(f'--- isin: {elem} ---')
+                    self.logger.info(f'Decision result: {result}')
+                    self.logger.info(f'Orders: {isin_orders} ---')
 
-                self._my_performance_assessment.calc_order_vectors_derivate_change()
+                    self._my_performance_assessment.set_performance_vector(
+                        self._my_orders.get_today_performance_vector_per_isin(elem))
 
-                self._my_performance_assessment.calc_order_vectors_fundamentals_change()
+                    self._my_performance_assessment.set_list_order_vectors(
+                        self._my_orders.get_order_vectors_per_isin(elem))
 
-                self._my_performance_assessment.calc_order_vectors_performance_change()
+                    fin_figures = self._my_performance_assessment.calc_total_performance_of_share()
+                    self.logger.info(f'Financial figures result: {fin_figures}')
+
+                    self._my_table_sql_sales_list.sell_shares(elem,
+                                                              isin_name,
+                                                              isin_currency,
+                                                              fin_figures["position"],
+                                                              fin_figures["spending"],
+                                                              result)
+
+                    if len(isin_orders) > 0:
+
+                        for order_elem in isin_orders:
+
+                            self._my_orders.delete_order_id(order_elem)
 
     def perform_automatic_investments(self) -> None:
 
@@ -236,6 +281,13 @@ class MyInvestments(mySQLDataBase.MySQLDataBase):
 
         return self._my_table_sql_investments_list.get_performance_vs_date_data()
 
+    def get_overall_sales_spending(self) -> float:
+
+        return self._my_table_sql_sales_list.get_overall_sales_spending()
+
+    def get_overall_sales_selling_position(self) -> float:
+
+        return self._my_table_sql_sales_list.get_overall_sales_selling_position()
 
 if __name__ == "__main__":
 
@@ -243,6 +295,8 @@ if __name__ == "__main__":
     # my_investments_list.perform_automatic_investments()
     my_investments_list.evaluate_investments()
     # my_investments_list.get_latest_invest_data()
-    my_investments_list.evaluate_individual_shares()
+    # my_investments_list.evaluate_individual_shares()
     # print(my_investments_list.get_distinct_isin_list())
     # print(my_investments_list.get_performance_vs_date_data())
+    print(f'---- the overall sales spending is: {my_investments_list.get_overall_sales_spending()}')
+    print(f'---- the overall selling_positon is: {my_investments_list.get_overall_sales_selling_position()}')

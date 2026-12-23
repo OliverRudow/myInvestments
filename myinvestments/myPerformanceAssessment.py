@@ -38,7 +38,7 @@ class MyPerformanceAssessment(mySQLDataBase.MySQLDataBase):
     """
 
     # Tuple Definition
-    _index_tuple: myTuple.MyTuple = dataclasses.field(repr=False, default_factory=type(myTuple.MyTuple))
+    _index_tuple = myTuple.MyTuple
 
     _str_working_directory: str = dataclasses.field(init=False, default_factory=str)
 
@@ -226,6 +226,36 @@ class MyPerformanceAssessment(mySQLDataBase.MySQLDataBase):
             for element in start_date:
 
                 self._list_working_days_from_order_list.append(myAuxiliary.calc_business_days(element, end_date))
+
+    def calc_total_performance_of_share(self) -> dict:
+
+        _spending: float = 0
+        _position: float = 0
+        _performance: float = 0
+
+        result = {}
+
+        id_ov_segment = self._int_order_vector_header_segment_index
+
+        if self._list_order_vectors.__len__() > 0:
+
+            for element in self._list_order_vectors:
+
+                _spending += element[id_ov_segment][8]
+
+                _position += element[id_ov_segment][9]
+
+            if _spending > 0:
+
+                _spending = round(_spending, 2)
+
+                _position = round(_position, 2)
+
+                _performance = round((_position - _spending) / _spending * 100, 2)
+
+                result.update({"spending": _spending, "position": _position, "performance": _performance})
+
+        return result
 
     def calc_order_vectors_total_performance(self):
 

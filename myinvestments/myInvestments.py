@@ -206,7 +206,13 @@ class MyInvestments(mySQLDataBase.MySQLDataBase):
         self._str_investments_performance_column_name = (
             myInvestmentsDefinition.TUPLE_INVESTMENTS_PERFORMANCE)[self._index_tuple.OPTION_NAME]
 
-    def evaluate_investments(self) -> None:
+    def evaluate_total_investments(self) -> None:
+        """ the function evaluates the total investments as follows
+            - overall spending form orders
+            - overall spending form sales
+            - total order positions
+            - total selling positions
+        """
 
         _total_overall_spending: float = round(self._my_orders.get_overall_spending() + self.get_overall_sales_spending(), 2)
         _total_order_position: float = round(self._my_orders.get_total_position(), 2)
@@ -292,11 +298,14 @@ class MyInvestments(mySQLDataBase.MySQLDataBase):
 if __name__ == "__main__":
 
     my_investments_list = MyInvestments()
+    # invest
     # my_investments_list.perform_automatic_investments()
-    my_investments_list.evaluate_investments()
-    # my_investments_list.get_latest_invest_data()
-    # my_investments_list.evaluate_individual_shares()
-    # print(my_investments_list.get_distinct_isin_list())
-    # print(my_investments_list.get_performance_vs_date_data())
-    print(f'---- the overall sales spending is: {my_investments_list.get_overall_sales_spending()}')
-    print(f'---- the overall selling_positon is: {my_investments_list.get_overall_sales_selling_position()}')
+
+    my_investments_list.evaluate_individual_shares()
+    my_investments_list.evaluate_total_investments()
+
+    print(my_investments_list.get_distinct_isin_list())
+    print(my_investments_list.get_performance_vs_date_data())
+    # print(f'---- the overall sales spending is: {my_investments_list.get_overall_sales_spending()}')
+    # print(f'---- the overall selling_positon is: {my_investments_list.get_overall_sales_selling_position()}')
+    print(f'---- the latest invest data is: {my_investments_list.get_latest_invest_data()}')

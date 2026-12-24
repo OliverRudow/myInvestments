@@ -310,7 +310,7 @@ class MyTableSQLSalesList(myTableSQL.MyTableSQL):
 
                 self._my_sql_connection.commit()
 
-                return float(_result[0])
+                return round(float(_result[0]),2)
 
             except sqlite3.OperationalError as err:
 
@@ -339,7 +339,7 @@ class MyTableSQLSalesList(myTableSQL.MyTableSQL):
 
                 self._my_sql_connection.commit()
 
-                return float(_result[0])
+                return round(float(_result[0]), 2)
 
             except sqlite3.OperationalError as err:
 

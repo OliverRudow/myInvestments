@@ -138,9 +138,9 @@ class MyTableSQLInvestmentsList(myTableSQL.MyTableSQL):
         _earnings = self._str_investments_earnings_column_name
         _performance = self._str_investments_performance_column_name
 
-        _spending_value = float_spending
-        _position_value = float_position
-        _earnings_value = float_earnings
+        _spending_value = round(float_spending, 2)
+        _position_value = round(float_position, 2)
+        _earnings_value = round(float_earnings, 2)
 
         if _spending_value != 0:
 

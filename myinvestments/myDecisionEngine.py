@@ -1,7 +1,7 @@
 """myDecisionEngine.py."""
 
 __title__: str = "myDecisionEngine"
-__version__: str = "0.1.0"
+__version__: str = "0.2.0"
 __author__: str = "Oliver Rudow"
 __email__: str = "oliver.rudow@googlemail.com"
 __copyright__: str = "Copyright 2026, Brain Center Höfen"
@@ -113,7 +113,7 @@ class MyDecisionEngine():
 
             return
 
-    def evaluate(self, market_data):
+    def evaluate(self, market_data) -> list[dict]:
         """
         Überprüft alle Regeln gegen die aktuellen Marktdaten.
         market_data: Dictionary mit aktuellen Werten, z.B. Verlusten über Zeiträume.

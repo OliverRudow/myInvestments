@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 __title__: str = "myInvestments"
-__version__: str = "0.1.0"
+__version__: str = "0.2.0"
 __author__: str = "Oliver Rudow"
 __email__: str = "oliver.rudow@googlemail.com"
 __copyright__: str = "Copyright 2026, Brain Center Höfen"
@@ -228,7 +228,7 @@ class MyInvestments(mySQLDataBase.MySQLDataBase):
 
             for elem in self._list_distinct_isin_list:
 
-                share_market_data = {'loss_percentage': self._my_performance_watch_list.get_performance_change_from_one_five_twenty_days_per_quote_isin(elem)}
+                share_market_data = {'change_percentage': self._my_performance_watch_list.get_performance_change_from_one_five_twenty_days_per_quote_isin(elem)}
                 share_market_data.update(self._my_scores_time_series.get_score_value_one_five_twenty_delta_one_per_isin(elem))
 
                 result = self._my_decision_engine.evaluate(share_market_data)
@@ -295,6 +295,14 @@ class MyInvestments(mySQLDataBase.MySQLDataBase):
 
         return self._my_table_sql_sales_list.get_overall_sales_selling_position()
 
+    def get_today_share_sales(self) -> list[tuple]:
+
+        return self._my_table_sql_sales_list.get_today_share_sales()
+
+    def get_share_sales_by_date(self, str_date: str) -> list[tuple]:
+
+        return self._my_table_sql_sales_list.get_share_sales_by_date(str_date)
+
 if __name__ == "__main__":
 
     my_investments_list = MyInvestments()
@@ -302,10 +310,11 @@ if __name__ == "__main__":
     # my_investments_list.perform_automatic_investments()
 
     my_investments_list.evaluate_individual_shares()
-    my_investments_list.evaluate_total_investments()
+    # my_investments_list.evaluate_total_investments()
 
-    print(my_investments_list.get_distinct_isin_list())
-    print(my_investments_list.get_performance_vs_date_data())
+    # print(my_investments_list.get_distinct_isin_list())
+    # print(my_investments_list.get_performance_vs_date_data())
     # print(f'---- the overall sales spending is: {my_investments_list.get_overall_sales_spending()}')
     # print(f'---- the overall selling_positon is: {my_investments_list.get_overall_sales_selling_position()}')
     print(f'---- the latest invest data is: {my_investments_list.get_latest_invest_data()}')
+    # print(my_investments_list.get_today_share_sales())

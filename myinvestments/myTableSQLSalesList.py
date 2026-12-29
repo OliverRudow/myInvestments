@@ -219,7 +219,7 @@ class MyTableSQLSalesList(myTableSQL.MyTableSQL):
                     f'{self.sell_shares.__name__}: {err}'
                 ) from err
 
-            if _exchange_rate_value is None or _exchange_rate_value == 0:
+            if _exchange_rate_value == 0:
 
                 _exchange_rate_value  = 1
 
@@ -293,6 +293,64 @@ class MyTableSQLSalesList(myTableSQL.MyTableSQL):
         else:
 
             return ''
+
+    def get_today_share_sales(self) -> list[tuple]:
+
+        str_text = (f'SELECT * '
+                    f' FROM {self._str_sql_schema}.{self._str_table_name} '
+                    f' WHERE {self._str_sales_list_selling_date_column_name} = DATE("now", "localtime") ')
+
+        if self._my_sql_connection and self._my_sql_cursor:
+
+            try:
+
+                self._my_sql_cursor.execute(str_text)
+
+                _result = self._my_sql_cursor.fetchall()
+
+                self._my_sql_connection.commit()
+
+                return _result
+
+            except sqlite3.OperationalError as err:
+
+                raise RuntimeError(
+                    f'Operational Error in {__title__}, '
+                    f'{self.get_max_selling_id.__name__}: {err}'
+                ) from err
+
+        else:
+
+            return []
+
+    def get_share_sales_by_date(self, str_date: str) -> list[tuple]:
+
+        str_text = (f'SELECT * '
+                    f' FROM {self._str_sql_schema}.{self._str_table_name} '
+                    f' WHERE {self._str_sales_list_selling_date_column_name} = ? ')
+
+        if self._my_sql_connection and self._my_sql_cursor:
+
+            try:
+
+                self._my_sql_cursor.execute(str_text, (str_date,))
+
+                _result = self._my_sql_cursor.fetchall()
+
+                self._my_sql_connection.commit()
+
+                return _result
+
+            except sqlite3.OperationalError as err:
+
+                raise RuntimeError(
+                    f'Operational Error in {__title__}, '
+                    f'{self.get_share_sales_by_date.__name__}: {err}'
+                ) from err
+
+        else:
+
+            return []
 
     def get_overall_sales_spending(self) -> float:
 

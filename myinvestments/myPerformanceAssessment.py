@@ -1,13 +1,10 @@
 """myPerformanceAssessment.py."""
 
 __title__: str = "myPerformanceAssessment"
-__version__: str = "0.1.0"
+__version__: str = "0.2.0"
 __author__: str = "Oliver Rudow"
 __email__: str = "oliver.rudow@googlemail.com"
 __copyright__: str = "Copyright 2026, Brain Center Höfen"
-
-# Press ⌃R to execute it or replace it with your code.
-# Press Double ⇧ to search everywhere for classes, files, tool windows, actions, and settings.
 
 import dataclasses
 from typing import Optional
@@ -22,6 +19,7 @@ from myauxiliary import myAuxiliary
 STR_WORKING_DIRECTORY: str = '/Users/oliverrudow/PycharmProjects/Data'
 
 def built_dict_from_two_lists(list_key: list, list_value: list) -> dict:
+    """Bildet ein Dictionary aus gleich langen Schlüssel- und Wertelisten."""
 
     if list_key.__len__() == list_value.__len__():
 
@@ -33,19 +31,17 @@ def built_dict_from_two_lists(list_key: list, list_value: list) -> dict:
 
 @dataclasses.dataclass(init=False)
 class MyPerformanceAssessment(mySQLDataBase.MySQLDataBase):
-    """
+    """Berechnet Performance- und Score-Veränderungen für eine Aktie."""
 
-    """
-
-    # Tuple Definition
+    # Konstanten und Feldkonfiguration
     _index_tuple = myTuple.MyTuple
 
     _str_working_directory: str = dataclasses.field(init=False, default_factory=str)
 
-    # FileBase
+    # Dateiverwaltung
     _my_file: myFileBase.MyFileBase = dataclasses.field(repr=False, default_factory=type(myFileBase.MyFileBase))
 
-    # ranking column numbers
+    # Indizes der Ranking-Spalten
     _int_ranking_watch_list_analyst_score_column_index: int = dataclasses.field(repr=False, default=0)
     _int_ranking_watch_list_derivate_score_column_index: int = dataclasses.field(repr=False, default=0)
     _int_ranking_watch_list_fundamentals_score_column_index: int = dataclasses.field(repr=False, default=0)
@@ -55,7 +51,7 @@ class MyPerformanceAssessment(mySQLDataBase.MySQLDataBase):
 
     _list_ranking_list_column_names: list = dataclasses.field(init=False, default_factory=list)
 
-    # order vector section names
+    # Indizes der Ordervektor-Segmente
     _int_order_vector_header_segment_index: int = dataclasses.field(repr=False, default=0)
     _int_order_vector_ranking_segment_index: int = dataclasses.field(repr=False, default=0)
     _int_order_vector_analyst_segment_index: int = dataclasses.field(repr=False, default=0)
@@ -65,10 +61,12 @@ class MyPerformanceAssessment(mySQLDataBase.MySQLDataBase):
 
     _list_order_vector_segment_names: list = dataclasses.field(init=False, default_factory=list)
 
+    # Eingabevektoren
     _list_performance_vector: list = dataclasses.field(init=False, default_factory=list)
 
     _list_order_vectors: list = dataclasses.field(init=False, default_factory=list)
 
+    # Berechnungsergebnisse
     _list_working_days_from_order_list: list = dataclasses.field(init=False, default_factory=list)
 
     _list_performance_change_from_order_list: list = dataclasses.field(init=False, default_factory=list)
@@ -83,16 +81,18 @@ class MyPerformanceAssessment(mySQLDataBase.MySQLDataBase):
 
     _list_performance_score_change_from_order_list: list = dataclasses.field(init=False, default_factory=list)
 
+    # Initialisierung und Zuordnung der Vektorsegmente
     def __init__(self, str_working_directory: Optional[str] = None) -> None:
+        """Initialisiert die Konfiguration für Ranking- und Ordervektoren."""
         super().__init__()
 
-        # init myTuple
+        # Tupeldefinition initialisieren
         self._index_tuple = myTuple.MyTuple
 
-        # init FileBase w/o Config
+        # Dateiverwaltung initialisieren
         self._my_file = myFileBase.MyFileBase()
 
-        # init working directory for Data Base
+        # Arbeitsverzeichnis festlegen
         if str_working_directory is not None:
 
             self._my_file.set_directory(str_working_directory)
@@ -132,6 +132,7 @@ class MyPerformanceAssessment(mySQLDataBase.MySQLDataBase):
         self._list_performance_score_change_from_order_list = []
 
     def _init_ranking_column_numbers(self) -> None:
+        """Ermittelt die Indizes der relevanten Ranking-Spalten."""
 
         self._int_ranking_watch_list_analyst_score_column_index = self._list_ranking_list_column_names.index(
             myRankingWatchListDefinitions.TUPLE_RANKING_WATCH_LIST_ANALYST_SCORE[self._index_tuple.DATA_CONTENT][0])
@@ -152,6 +153,7 @@ class MyPerformanceAssessment(mySQLDataBase.MySQLDataBase):
             myRankingWatchListDefinitions.TUPLE_RANKING_WATCH_LIST_SHIFT[self._index_tuple.DATA_CONTENT][0])
 
     def _init_order_vector_segment_indices(self) -> None:
+        """Ermittelt die Indizes der Abschnitte in einem Ordervektor."""
 
         self._int_order_vector_header_segment_index = self._list_order_vector_segment_names.index(
             myOrderVectorDefinition.TUPLE_ORDER_VECTOR_HEADER[self._index_tuple.DATA_CONTENT][0])
@@ -171,7 +173,9 @@ class MyPerformanceAssessment(mySQLDataBase.MySQLDataBase):
         self._int_order_vector_performance_segment_index = self._list_order_vector_segment_names.index(
             myOrderVectorDefinition.TUPLE_ORDER_VECTOR_PERFORMANCE[self._index_tuple.DATA_CONTENT][0])
 
+    # Eingabedaten und Zustand
     def reset_lists(self) -> None:
+        """Setzt Eingabevektoren und berechnete Ergebnislisten zurück."""
 
         self._list_order_ids = []
 
@@ -194,14 +198,18 @@ class MyPerformanceAssessment(mySQLDataBase.MySQLDataBase):
         self._list_performance_score_change_from_order_list = []
 
     def set_performance_vector(self, list_performance_vector: list) -> None:
+        """Setzt den aktuellen Performancevektor als Berechnungsgrundlage."""
 
         self._list_performance_vector = list_performance_vector
 
     def set_list_order_vectors(self, list_order_vectors: list) -> None:
+        """Setzt die historischen Ordervektoren für die Auswertung."""
 
         self._list_order_vectors = list_order_vectors
 
+    # Performance-Kennzahlen
     def calc_order_vectors_working_days(self):
+        """Berechnet die Anzahl der Geschäftstage seit jedem Orderdatum."""
 
         if self._list_performance_vector.__len__() > 0:
 
@@ -228,6 +236,7 @@ class MyPerformanceAssessment(mySQLDataBase.MySQLDataBase):
                 self._list_working_days_from_order_list.append(myAuxiliary.calc_business_days(element, end_date))
 
     def calc_total_performance_of_share(self) -> dict:
+        """Summiert Ausgaben und Positionen und berechnet die Gesamtperformance."""
 
         _spending: float = 0
         _position: float = 0
@@ -258,6 +267,7 @@ class MyPerformanceAssessment(mySQLDataBase.MySQLDataBase):
         return result
 
     def calc_order_vectors_total_performance(self):
+        """Übernimmt die Performancewerte aus den historischen Ordervektoren."""
 
         if self._list_order_vectors.__len__() > 0:
 
@@ -269,24 +279,26 @@ class MyPerformanceAssessment(mySQLDataBase.MySQLDataBase):
 
                 self._list_performance_change_from_order_list.append(element[id_ov_segment][10])
 
+    # Score-Veränderungen je Ordervektor
     def calc_order_vectors_overall_score_change(self):
-        # Standardwert setzen
+        """Berechnet die Veränderung des Gesamtscores je historischem Ordervektor."""
+        # Aktuellen Score als Vergleichsbasis ermitteln
         today_overall_score = 0
 
         id_ov_ranking = self._int_order_vector_ranking_segment_index
 
-        # Schutz vor IndexError (len > 1, da auf Index 1 zugegriffen wird)
+        # Aktuellen Score aus dem Performancevektor übernehmen
         if len(self._list_performance_vector) > 1:
 
             today_overall_score = self._list_performance_vector[id_ov_ranking][
                 self._int_ranking_watch_list_overall_score_column_index
             ]
 
-        # Lokale Cache-Variable für den langen Spaltenindex
+        # Index der zu vergleichenden Spalte
         idx = self._int_ranking_watch_list_overall_score_column_index
         results = []
 
-        # Pythonischer Check auf gefüllte Liste
+        # Vergleichswerte nur bei vorhandenen Ordervektoren berechnen
         if self._list_order_vectors:
 
             for element in self._list_order_vectors:
@@ -310,31 +322,32 @@ class MyPerformanceAssessment(mySQLDataBase.MySQLDataBase):
         self._list_overall_score_change_from_order_list = results
 
     def calc_order_vectors_analyst_change(self):
-        # Standardwert setzen
+        """Berechnet die Veränderung des Analystenscores je Ordervektor."""
+        # Aktuellen Score als Vergleichsbasis ermitteln
         today_analyst_score = 0
 
         id_ov_ranking = self._int_order_vector_ranking_segment_index
 
-        # Schutz vor IndexError (len > 1, da auf Index 1 zugegriffen wird)
+        # Aktuellen Score aus dem Performancevektor übernehmen
         if len(self._list_performance_vector) > 1:
 
             today_analyst_score = self._list_performance_vector[id_ov_ranking][
                 self._int_ranking_watch_list_analyst_score_column_index
             ]
 
-            # Early Exit, falls der heutige Score fehlt
+        # Ohne aktuellen Score ist kein Vergleich möglich
         if today_analyst_score is None:
 
             self._list_analyst_score_change_from_order_list = []
 
             return
 
-        # Lokale Cache-Variable für den langen Spaltenindex
+        # Index der zu vergleichenden Spalte
         idx = self._int_ranking_watch_list_analyst_score_column_index
 
         results = []
 
-        # Pythonischer Check auf gefüllte Liste (leere Listen evaluieren zu False)
+        # Vergleichswerte nur bei vorhandenen Ordervektoren berechnen
         if self._list_order_vectors:
 
             for element in self._list_order_vectors:
@@ -358,24 +371,25 @@ class MyPerformanceAssessment(mySQLDataBase.MySQLDataBase):
         self._list_analyst_score_change_from_order_list = results
 
     def calc_order_vectors_derivate_change(self):
-        # Standardwert setzen
+        """Berechnet die Veränderung des Derivate-Scores je Ordervektor."""
+        # Aktuellen Score als Vergleichsbasis ermitteln
         today_derivate_score = 0
 
         id_ov_ranking = self._int_order_vector_ranking_segment_index
 
-        # Schutz vor IndexError (len > 1, da auf Index 1 zugegriffen wird)
+        # Aktuellen Score aus dem Performancevektor übernehmen
         if len(self._list_performance_vector) > 1:
 
             today_derivate_score = self._list_performance_vector[id_ov_ranking][self._int_ranking_watch_list_derivate_score_column_index]
 
-        # Early Exit, falls der heutige Score fehlt
+        # Ohne aktuellen Score ist kein Vergleich möglich
         if today_derivate_score is None:
 
             self._list_derivate_score_change_from_order_list = []
 
             return
 
-        # Index als sprechende Variable für bessere Lesbarkeit
+        # Index der zu vergleichenden Spalte
         idx = self._int_ranking_watch_list_derivate_score_column_index
 
         results = []
@@ -401,25 +415,26 @@ class MyPerformanceAssessment(mySQLDataBase.MySQLDataBase):
         self._list_derivate_score_change_from_order_list = results
 
     def calc_order_vectors_fundamentals_change(self):
+        """Berechnet die Veränderung des Fundamentals-Scores je Ordervektor."""
 
         today_fundamentals_score = 0
 
         id_ov_ranking = self._int_order_vector_ranking_segment_index
 
-        # Schutz vor IndexError (len > 1 statt > 0, da auf Index 1 zugegriffen wird)
+        # Aktuellen Score aus dem Performancevektor übernehmen
         if len(self._list_performance_vector) > 1:
             today_fundamentals_score = self._list_performance_vector[id_ov_ranking][
                 self._int_ranking_watch_list_fundamentals_score_column_index
             ]
 
-        # Early Exit, falls der heutige Score fehlt
+        # Ohne aktuellen Score ist kein Vergleich möglich
         if today_fundamentals_score is None:
 
             self._list_fundamentals_score_change_from_order_list = []
 
             return
 
-        # Lokale Cache-Variable für den langen Spaltenindex
+        # Index der zu vergleichenden Spalte
         idx = self._int_ranking_watch_list_fundamentals_score_column_index
 
         results = []
@@ -445,6 +460,7 @@ class MyPerformanceAssessment(mySQLDataBase.MySQLDataBase):
         self._list_fundamentals_score_change_from_order_list = results
 
     def calc_order_vectors_performance_change(self):
+        """Berechnet die Veränderung des Performance-Scores je Ordervektor."""
 
         today_performance_score = 0
 
@@ -461,7 +477,7 @@ class MyPerformanceAssessment(mySQLDataBase.MySQLDataBase):
 
             return
 
-        # List Comprehension für bessere Performance und Lesbarkeit
+        # Index der zu vergleichenden Spalte
         idx = self._int_ranking_watch_list_performance_score_column_index
 
         results = []

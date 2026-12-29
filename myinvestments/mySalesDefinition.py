@@ -9,6 +9,7 @@ __copyright__: str = "Copyright 2026, Brain Center Höfen"
 from mydatabase.mySQLDataBase import STR_SQL_DATA_DIR_NAME
 from mytuple import myTuple
 
+# Datenbankverbindung und Tabellenname.
 STR_DATA_BASE_FILE_NAME: str = 'investments.db'
 
 STR_DATA_BASE_DIR_NAME: str = STR_SQL_DATA_DIR_NAME
@@ -21,6 +22,7 @@ DATA_BASE_TIMEOUT: float = 5.0
 
 DATA_BASE_CONNECTION_URI: bool = True
 
+# Spaltendefinitionen: Bezeichner, SQL-Name, SQL-Datentypen und Tupeltyp.
 TUPLE_SALES_SELLING_ID: tuple[str, str, tuple[str, str, str, str], type[tuple]] = \
     ('SALES.SELLING_ID',
     'selling_id',
@@ -83,6 +85,7 @@ TUPLE_SALES_DECISION: tuple[str, str, tuple[str, str], type[tuple]] = \
 
 _index_tuple = myTuple.MyTuple
 
+# Abgeleitete Spaltenliste und Primärschlüsselposition.
 LIST_ORDERS_COLUMN_NAMES: list[str] = [TUPLE_SALES_SELLING_ID[_index_tuple.OPTION_NAME],
                                        TUPLE_SALES_SELLING_DATE[_index_tuple.OPTION_NAME],
                                        TUPLE_SALES_SELLING_NUMBER[_index_tuple.OPTION_NAME],

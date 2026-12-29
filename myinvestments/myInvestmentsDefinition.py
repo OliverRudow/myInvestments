@@ -8,6 +8,7 @@ __copyright__: str = "Copyright 2026, Brain Center Höfen"
 
 from mytuple import myTuple
 
+# Datenbankverbindung und Tabellenname.
 STR_DATA_BASE_FILE_NAME: str = 'investments.db'
 
 STR_DATA_BASE_DIR_NAME: str = '/Users/oliverrudow/PycharmProjects/Data'
@@ -20,6 +21,7 @@ DATA_BASE_TIMEOUT: float = 5.0
 
 DATA_BASE_CONNECTION_URI: bool = True
 
+# Spaltendefinitionen: Bezeichner, SQL-Name, SQL-Datentypen und Tupeltyp.
 TUPLE_INVESTMENTS_DATE: tuple[str, str, tuple[str, str, str, str], type[tuple]] = \
     ('INVESTMENTS.DATE',
     'date',
@@ -52,6 +54,7 @@ TUPLE_INVESTMENTS_PERFORMANCE: tuple[str, str, tuple[str, str, str], type[tuple]
 
 _index_tuple = myTuple.MyTuple
 
+# Abgeleitete Spaltenliste und Primärschlüsselposition.
 LIST_INVESTMENTS_COLUMN_NAMES: list[str] = [TUPLE_INVESTMENTS_DATE[_index_tuple.OPTION_NAME],
                                        TUPLE_INVESTMENTS_SPENDING[_index_tuple.OPTION_NAME],
                                        TUPLE_INVESTMENTS_POSITION[_index_tuple.OPTION_NAME],

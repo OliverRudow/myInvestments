@@ -5,9 +5,6 @@ __version__: str = "0.1.0"
 __author__: str = "Oliver Rudow"
 __copyright__: str = "Copyright 2026, Brain Center Höfen"
 
-# Press ⌃R to execute it or replace it with your code.
-# Press Double ⇧ to search everywhere for classes, files, tool windows, actions, and settings.
-
 import dataclasses
 import sqlite3
 from mydatabase import myTableSQL
@@ -17,16 +14,13 @@ from myinvestments import mySalesDefinition
 
 @dataclasses.dataclass(init=False)
 class MyTableSQLSalesList(myTableSQL.MyTableSQL):
-    """
-        Class for providing variables and functions to manage the Orders List.
-        The Class is based on SQLite3.
-    """
+    """Verwaltet Verkäufe und zugehörige Abfragen in der SQLite-Datenbank."""
 
     _str_sales_list_name: str = dataclasses.field(repr=False, default='')
 
     _dict_table_settings: dict[str, tuple] = dataclasses.field(repr=False, default=dict[str, tuple])
 
-    # column indices
+    # Indizes der Tabellenspalten
     _int_sales_list_selling_id_column_index: int = dataclasses.field(repr=False, default=0)
     _int_sales_list_selling_date_column_index: int = dataclasses.field(repr=False, default=0)
     _int_sales_list_selling_number_column_index: int = dataclasses.field(repr=False, default=0)
@@ -38,7 +32,7 @@ class MyTableSQLSalesList(myTableSQL.MyTableSQL):
     _int_sales_list_performance_column_index: int = dataclasses.field(repr=False, default=0)
     _int_sales_list_decision_column_index: int = dataclasses.field(repr=False, default=0)
 
-    # column names
+    # Namen der Tabellenspalten
     _str_sales_list_selling_id_column_name: str = dataclasses.field(repr=False, default='')
     _str_sales_list_selling_date_column_name: str = dataclasses.field(repr=False, default='')
     _str_sales_list_selling_number_column_name: str = dataclasses.field(repr=False, default='')
@@ -54,19 +48,21 @@ class MyTableSQLSalesList(myTableSQL.MyTableSQL):
     _str_exchange_list_currency_symbol_column_name: str = dataclasses.field(repr=False, default='')
     _str_exchange_list_exchange_rate_column_name: str = dataclasses.field(repr=False, default='')
 
+    # Tabellenaufbau und Spaltenzuordnung
     def __init__(self, the_sql_connection: sqlite3.Connection,
                  the_sql_cursor: sqlite3.Cursor) -> None:
+        """Initialisiert die Verkaufstabelle und legt sie bei Bedarf an."""
         super().__init__(the_sql_connection, the_sql_cursor)
 
         self._dict_table_settings = {}
 
-        # SQL Data Base Scheme
+        # Datenbankschema festlegen
         self.set_sql_data_base_schema(mySalesDefinition.STR_DATA_BASE_SCHEMA_NAME)
 
-        # SQL Table Name
+        # Tabellennamen festlegen
         self.set_table_name(mySalesDefinition.STR_DATA_BASE_TABLE_NAME)
 
-        # All sales column definitions
+        # Spaltendefinitionen übernehmen
         _all_sales_tuples = [
             mySalesDefinition.TUPLE_SALES_SELLING_ID,
             mySalesDefinition.TUPLE_SALES_SELLING_DATE,
@@ -85,10 +81,10 @@ class MyTableSQLSalesList(myTableSQL.MyTableSQL):
                 my_special_tuple[self._index_tuple.OPTION_NAME]
             ] = my_special_tuple[self._index_tuple.DATA_CONTENT]
 
-        # SQL Data Base Column Settings
+        # Tabellenspalten konfigurieren
         self.set_dict_table_settings(self._dict_table_settings)
 
-        # check Watch exists
+        # Vorhandene Tabelle prüfen
         self._str_some_table_column_name = self.get_column_name_from_dict(
             mySalesDefinition.TUPLE_SALES_SELLING_ID)
 
@@ -106,7 +102,9 @@ class MyTableSQLSalesList(myTableSQL.MyTableSQL):
 
         self._list_all_distinct_isin = []
 
+    # Hilfsfunktionen für Tabellen- und Spaltenzuordnungen
     def _init_orders_list_columns(self) -> None:
+        """Initialisiert Spaltennamen und -indizes der Verkaufstabelle."""
 
         _all_sales_tuples = [
             mySalesDefinition.TUPLE_SALES_SELLING_ID,
@@ -121,7 +119,7 @@ class MyTableSQLSalesList(myTableSQL.MyTableSQL):
             mySalesDefinition.TUPLE_SALES_DECISION,
         ]
 
-        # Map tuple constants to instance attribute names
+        # Tupeldefinitionen den Attributnamen zuordnen
         _attr_map = {
             mySalesDefinition.TUPLE_SALES_SELLING_ID: 'selling_id',
             mySalesDefinition.TUPLE_SALES_SELLING_DATE: 'selling_date',
@@ -143,6 +141,7 @@ class MyTableSQLSalesList(myTableSQL.MyTableSQL):
                     self.get_column_index_from_list(my_tuple))
 
     def _init_exchange_list_column_names(self) -> None:
+        """Initialisiert die für Verkaufsbeträge benötigten Wechselkurs-Spalten."""
 
         self._str_exchange_list_table_name = myExchangeDefinition.STR_DATA_BASE_TABLE_NAME
 
@@ -153,12 +152,13 @@ class MyTableSQLSalesList(myTableSQL.MyTableSQL):
             myExchangeDefinition.TUPLE_EXCHANGE_EXCHANGE_RATE)[self._index_tuple.OPTION_NAME]
 
     def _get_all_distinct_isin(self) -> None:
+        """Aktualisiert die Liste der unterschiedlichen ISINs in der Tabelle."""
 
         self._list_all_distinct_isin = []
 
         _isin = self._str_sales_list_isin_column_name
 
-        # isin w/o duplicates
+        # ISINs ohne Duplikate abfragen
         str_text = f'SELECT DISTINCT {_isin} FROM {self._str_sql_schema}.{self._str_table_name} '
 
         if self._my_sql_connection and self._my_sql_cursor:
@@ -180,7 +180,9 @@ class MyTableSQLSalesList(myTableSQL.MyTableSQL):
                     f'{self._get_all_distinct_isin.__name__}: {err}'
                 ) from err
 
+    # Verkäufe speichern
     def sell_shares(self, str_isin: str, str_name: str, str_curr_sym: str, float_position: float, float_spending: float , decision: list) -> None:
+        """Speichert den Verkauf und die zugehörigen Kennzahlen und Entscheidung."""
 
         _table_name_exchange = self._str_exchange_list_table_name
         _currency_symbol_column_name = self._str_exchange_list_currency_symbol_column_name
@@ -264,8 +266,10 @@ class MyTableSQLSalesList(myTableSQL.MyTableSQL):
                     f'{self.sell_shares.__name__}: {err}'
                 ) from err
 
+    # Verkaufsdaten abfragen
     @property
     def get_max_selling_id(self) -> str:
+        """Liefert die höchste gespeicherte Verkaufs-ID."""
 
         _selling_id = self._str_sales_list_selling_id_column_name
 
@@ -295,6 +299,7 @@ class MyTableSQLSalesList(myTableSQL.MyTableSQL):
             return ''
 
     def get_today_share_sales(self) -> list[tuple]:
+        """Liefert alle Verkäufe des heutigen lokalen Datums."""
 
         str_text = (f'SELECT * '
                     f' FROM {self._str_sql_schema}.{self._str_table_name} '
@@ -324,6 +329,7 @@ class MyTableSQLSalesList(myTableSQL.MyTableSQL):
             return []
 
     def get_share_sales_by_date(self, str_date: str) -> list[tuple]:
+        """Liefert Verkäufe für ein Datum im Format `yyyy-mm-dd`."""
 
         str_text = (f'SELECT * '
                     f' FROM {self._str_sql_schema}.{self._str_table_name} '
@@ -352,7 +358,9 @@ class MyTableSQLSalesList(myTableSQL.MyTableSQL):
 
             return []
 
+    # Verkaufssummen berechnen
     def get_overall_sales_spending(self) -> float:
+        """Summiert die Ausgaben aller gespeicherten Verkäufe."""
 
         _spending = self._str_sales_list_spending_column_name
 
@@ -382,6 +390,7 @@ class MyTableSQLSalesList(myTableSQL.MyTableSQL):
             return 0
 
     def get_overall_sales_selling_position(self) -> float:
+        """Summiert den Verkaufswert aller gespeicherten Verkäufe."""
 
         _selling_position = self._str_sales_list_selling_position_column_name
 

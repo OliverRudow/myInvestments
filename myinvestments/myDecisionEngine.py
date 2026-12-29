@@ -6,9 +6,6 @@ __author__: str = "Oliver Rudow"
 __email__: str = "oliver.rudow@googlemail.com"
 __copyright__: str = "Copyright 2026, Brain Center Höfen"
 
-# Press ⌃R to execute it or replace it with your code.
-# Press Double ⇧ to search everywhere for classes, files, tool windows, actions, and settings.
-
 import dataclasses
 import json
 import operator
@@ -20,6 +17,7 @@ from myfilebase import myFileBase
 STR_WORKING_DIRECTORY: str = '/Users/oliverrudow/PycharmProjects/Data'
 STR_JSON_FILE_NAME: str = 'rules.json'
 
+# Vorgesehene Felder und Datentypen der Entscheidungsregeln.
 SCHEMA = {
     "id": {"type": "integer"},
     "name": {"type": "string"},
@@ -34,15 +32,13 @@ SCHEMA = {
 
 @dataclasses.dataclass(init=False)
 class MyDecisionEngine():
-    """
-
-    """
+    """Lädt Entscheidungsregeln und wertet sie gegen Marktdaten aus."""
 
     _str_working_directory: str = dataclasses.field(init=False, default_factory=str)
 
     _str_json_file_name: str = dataclasses.field(init=False, default_factory=str)
 
-    # FileBase
+    # Dateizugriff
     _my_file: myFileBase.MyFileBase = dataclasses.field(repr=False, default_factory=type(myFileBase.MyFileBase))
 
     _json_rules: list | dict = dataclasses.field(repr=False, default_factory=dict)
@@ -50,8 +46,9 @@ class MyDecisionEngine():
     _operators: dict = dataclasses.field(repr=False, default_factory=dict)
 
     def __init__(self, str_working_directory: Optional[str] = None, str_json_file_name: Optional[str] = None) -> None:
+        """Initialisiert Dateipfade, Regelwerk und unterstützte Vergleichsoperatoren."""
 
-        # init FileBase w/o Config
+        # Dateizugriff ohne zusätzliche Konfiguration initialisieren
         self._my_file = myFileBase.MyFileBase()
 
         if str_working_directory is not None:
@@ -89,8 +86,9 @@ class MyDecisionEngine():
             "==": operator.eq
         }
 
+    # Regeln laden und validieren
     def _load_rules(self) -> None:
-        """Lädt die Regeln aus der JSON-Datei."""
+        """Lädt und validiert die Entscheidungsregeln aus der JSON-Datei."""
         try:
 
             with open(self._str_json_file_name, 'r', encoding='utf-8') as f:
@@ -113,10 +111,11 @@ class MyDecisionEngine():
 
             return
 
+    # Regeln gegen aktuelle Marktdaten auswerten
     def evaluate(self, market_data) -> list[dict]:
-        """
-        Überprüft alle Regeln gegen die aktuellen Marktdaten.
-        market_data: Dictionary mit aktuellen Werten, z.B. Verlusten über Zeiträume.
+        """Gibt die Aktionen der Regeln zurück, deren Bedingungen erfüllt sind.
+
+        `market_data` ordnet einer Bedingung Messwerte nach Zeitraum zu.
         """
         triggered_actions = []
 
@@ -142,7 +141,7 @@ class MyDecisionEngine():
             actual_value = market_data.get(cond_type, {}).get(p2)
 
             if actual_value is not None:
-                # Hier passiert die Magie: z.B. op_func(5.5, 5.0) -> 5.5 >= 5.0 -> True
+                # Messwert mit dem Grenzwert der Regel vergleichen
                 if op_func(actual_value, p1):
 
                     triggered_actions.append({

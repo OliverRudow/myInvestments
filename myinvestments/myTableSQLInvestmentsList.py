@@ -5,9 +5,6 @@ __version__: str = "0.1.0"
 __author__: str = "Oliver Rudow"
 __copyright__: str = "Copyright 2026, Brain Center Höfen"
 
-# Press ⌃R to execute it or replace it with your code.
-# Press Double ⇧ to search everywhere for classes, files, tool windows, actions, and settings.
-
 import dataclasses
 import sqlite3
 from mydatabase import myTableSQL
@@ -16,75 +13,70 @@ from myinvestments import myInvestmentsDefinition
 
 @dataclasses.dataclass(init=False)
 class MyTableSQLInvestmentsList(myTableSQL.MyTableSQL):
-    """
-        Class for providing variables and functions to manage the Orders List.
-        The Class is based on SQLite3.
-    """
+    """Verwaltet die SQLite-Tabelle mit täglichen Investment-Kennzahlen."""
 
     _str_investments_list_name: str = dataclasses.field(repr=False, default='')
 
     _dict_table_settings: dict[str, tuple] = dataclasses.field(repr=False, default=dict[str, tuple])
 
-    # column indices
+    # Indizes der Tabellenspalten
     _int_investments_date_column_index: int = dataclasses.field(repr=False, default=0)
     _int_investments_spending_column_index: int = dataclasses.field(repr=False, default=0)
     _int_investments_position_column_index: int = dataclasses.field(repr=False, default=0)
     _int_investments_earnings_column_index: int = dataclasses.field(repr=False, default=0)
     _int_investments_performance_column_index: int = dataclasses.field(repr=False, default=0)
 
-    # column names
+    # Namen der Tabellenspalten
     _str_investments_date_column_name: str = dataclasses.field(repr=False, default='')
     _str_investments_spending_column_name: str = dataclasses.field(repr=False, default='')
     _str_investments_position_column_name: str = dataclasses.field(repr=False, default='')
     _str_investments_earnings_column_name: str = dataclasses.field(repr=False, default='')
     _str_investments_performance_column_name: str = dataclasses.field(repr=False, default='')
 
+    # Tabellenaufbau und Spaltenzuordnung
     def __init__(self, the_sql_connection: sqlite3.Connection,
                  the_sql_cursor: sqlite3.Cursor) -> None:
+        """Initialisiert die Investment-Tabelle und legt sie bei Bedarf an."""
         super().__init__(the_sql_connection, the_sql_cursor)
 
         self._dict_table_settings = {}
 
-        # SQL Data Base Scheme
+        # Datenbankschema festlegen
         self.set_sql_data_base_schema(myInvestmentsDefinition.STR_DATA_BASE_SCHEMA_NAME)
 
-        # SQL Table Name
+        # Tabellennamen festlegen
         self.set_table_name(myInvestmentsDefinition.STR_DATA_BASE_TABLE_NAME)
 
-        # column date
+        # Spaltendefinitionen übernehmen
         my_special_tuple = myInvestmentsDefinition.TUPLE_INVESTMENTS_DATE
 
         self._dict_table_settings[my_special_tuple[self._index_tuple.OPTION_NAME]] = (
             my_special_tuple)[self._index_tuple.DATA_CONTENT]
 
-        # column spending
         my_special_tuple = myInvestmentsDefinition.TUPLE_INVESTMENTS_SPENDING
 
         self._dict_table_settings[my_special_tuple[self._index_tuple.OPTION_NAME]] = (
             my_special_tuple)[self._index_tuple.DATA_CONTENT]
 
-        # column position
         my_special_tuple = myInvestmentsDefinition.TUPLE_INVESTMENTS_POSITION
 
         self._dict_table_settings[my_special_tuple[self._index_tuple.OPTION_NAME]] = (
             my_special_tuple)[self._index_tuple.DATA_CONTENT]
 
-        # column earnings
         my_special_tuple = myInvestmentsDefinition.TUPLE_INVESTMENTS_EARNINGS
 
         self._dict_table_settings[my_special_tuple[self._index_tuple.OPTION_NAME]] = (
             my_special_tuple)[self._index_tuple.DATA_CONTENT]
 
-        # column performance
         my_special_tuple =myInvestmentsDefinition.TUPLE_INVESTMENTS_PERFORMANCE
 
         self._dict_table_settings[my_special_tuple[self._index_tuple.OPTION_NAME]] = (
             my_special_tuple)[self._index_tuple.DATA_CONTENT]
 
-        # SQL Data Base Column Settings
+        # Tabellenspalten konfigurieren
         self.set_dict_table_settings(self._dict_table_settings)
 
-        # check Watch exists
+        # Vorhandene Tabelle prüfen
         self._str_some_table_column_name = self.get_column_name_from_dict(
             myInvestmentsDefinition.TUPLE_INVESTMENTS_DATE)
 
@@ -98,7 +90,9 @@ class MyTableSQLInvestmentsList(myTableSQL.MyTableSQL):
         if not self._bool_sql_data_base_table:
             self.create_sql_data_base_table()
 
+    # Kennzahlen speichern und abfragen
     def _init_orders_list_columns(self) -> None:
+        """Übernimmt Spaltennamen und -indizes aus der Tabellendefinition."""
 
         self._str_investments_date_column_name = self.get_column_name_from_dict(
             myInvestmentsDefinition.TUPLE_INVESTMENTS_DATE)
@@ -130,7 +124,9 @@ class MyTableSQLInvestmentsList(myTableSQL.MyTableSQL):
         self._int_investments_performance_column_index = self.get_column_index_from_list(
             myInvestmentsDefinition.TUPLE_INVESTMENTS_PERFORMANCE)
 
+    # Tageswerte speichern
     def evaluate_investment(self, float_spending: float, float_position: float, float_earnings: float) -> None:
+        """Speichert die Tageswerte und berechnet die prozentuale Performance."""
 
         _date = self._str_investments_date_column_name
         _spending = self._str_investments_spending_column_name
@@ -175,7 +171,9 @@ class MyTableSQLInvestmentsList(myTableSQL.MyTableSQL):
 
                 exit(1)
 
+    # Gespeicherte Investmentdaten abfragen
     def get_latest_invest_data(self) -> tuple:
+        """Liefert den jüngsten Investment-Datensatz oder ein leeres Tupel."""
 
         _date = self._str_investments_date_column_name
 
@@ -216,6 +214,7 @@ class MyTableSQLInvestmentsList(myTableSQL.MyTableSQL):
             return ()
 
     def get_all_invest_data(self) -> list[tuple]:
+        """Liefert alle gespeicherten Investment-Datensätze."""
 
         str_text = f'SELECT * FROM {self._str_sql_schema}.{self._str_table_name}'
 
@@ -252,6 +251,7 @@ class MyTableSQLInvestmentsList(myTableSQL.MyTableSQL):
             return []
 
     def get_performance_vs_date_data(self) -> list[tuple]:
+        """Liefert Datums- und Performancewerte chronologisch sortiert."""
 
         _date = self._str_investments_date_column_name
         _performance = self._str_investments_performance_column_name

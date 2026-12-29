@@ -26,6 +26,7 @@ if TYPE_CHECKING:
 
 
 def _make_orders(*args, **kwargs) -> myOrders.MyOrders:
+    """Erzeugt eine Orders-Instanz mit verzögertem Import des Orders-Pakets."""
     from myorders import myOrders
     return myOrders.MyOrders(*args, **kwargs)
 
@@ -52,7 +53,7 @@ class MyInvestments(mySQLDataBase.MySQLDataBase):
     # Default-Wert für Erträge bei der Gesamtbewertung
     EARNINGS_DEFAULT: float = 0.0
 
-    # Tuple Definition
+    # Konstanten und Feldkonfiguration
     _index_tuple = myTuple.MyTuple
 
     _str_working_directory: str = dataclasses.field(init=False, default_factory=str)
@@ -63,10 +64,10 @@ class MyInvestments(mySQLDataBase.MySQLDataBase):
 
     _str_target_directory_for_safety_copy: str = dataclasses.field(init=False, default_factory=str)
 
-    # FileBase
+    # Dateiverwaltung
     _my_file: myFileBase.MyFileBase = dataclasses.field(repr=False, default_factory=myFileBase.MyFileBase)
 
-    # SQL Table Static Watch List
+    # Datenbanktabellen und abhängige Komponenten
     _my_static_list: myStaticWatchList.MyStaticWatchList = (
         dataclasses.field(repr=False, default_factory=myStaticWatchList.MyStaticWatchList))
 
@@ -76,15 +77,15 @@ class MyInvestments(mySQLDataBase.MySQLDataBase):
     _my_table_sql_sales_list: myTableSQLSalesList.MyTableSQLSalesList = (
         dataclasses.field(repr=False, default_factory=myTableSQLSalesList.MyTableSQLSalesList))
 
-    # performance watch list
+    # Performance-Watchlist
     _my_performance_watch_list: myPerformanceWatchList.MyPerformanceWatchList = dataclasses.field(repr=False,
                                                 default_factory=myPerformanceWatchList.MyPerformanceWatchList)
 
-    # score time series
+    # Score-Zeitreihen
     _my_scores_time_series: myScoresTimeSeries.MyScoresTimeSeries = dataclasses.field(repr=False,
                                                 default_factory=myScoresTimeSeries.MyScoresTimeSeries)
 
-    # column names
+    # Spaltennamen und ISINs
     _str_investments_date_column_name: str = dataclasses.field(repr=False, default='')
     _str_investments_spending_column_name: str = dataclasses.field(repr=False, default='')
     _str_investments_position_column_name: str = dataclasses.field(repr=False, default='')
@@ -104,13 +105,15 @@ class MyInvestments(mySQLDataBase.MySQLDataBase):
     _my_performance_assessment: myPerformanceAssessment.MyPerformanceAssessment = (
         dataclasses.field(repr=False, default_factory=myPerformanceAssessment.MyPerformanceAssessment))
 
+    # Initialisierung der Datenbank- und Fachkomponenten
     def __init__(self, str_working_directory: Optional[str] = None,
              str_data_base_filename: Optional[str] = None) -> None:
+        """Initialisiert Datenbank, Listen und unterstützende Investment-Komponenten."""
         super().__init__()
 
         self._my_file = myFileBase.MyFileBase()
 
-        # init working directory for Data Base
+        # Arbeitsverzeichnis festlegen
         if str_working_directory is not None:
 
             self._my_file.set_directory(str_working_directory)
@@ -121,7 +124,7 @@ class MyInvestments(mySQLDataBase.MySQLDataBase):
 
         self._str_working_directory = self._my_file.get_directory_name
 
-        # init data base filename
+        # Datenbankdatei festlegen
         if str_data_base_filename is not None:
 
             self._my_file.set_file_name(str_data_base_filename)
@@ -134,15 +137,15 @@ class MyInvestments(mySQLDataBase.MySQLDataBase):
 
         self._list_column_names = []
 
-        # SQL Data Base Name
+        # Datenbankpfad konfigurieren
         self.set_sql_data_base_name(self._my_file.get_entire_file_name)
 
-        # SQL Data Base Connection Settings
+        # Verbindungsparameter festlegen
         self.set_sql_connection_timeout(myInvestmentsDefinition.DATA_BASE_TIMEOUT)
 
         self.set_sql_connection_uri(myInvestmentsDefinition.DATA_BASE_CONNECTION_URI)
 
-        # Open SQL DataBase
+        # Datenbankverbindung öffnen
         self.open_sql_data_base()
 
         self._my_static_list = myStaticWatchList.MyStaticWatchList(None,
@@ -190,6 +193,7 @@ class MyInvestments(mySQLDataBase.MySQLDataBase):
         self._my_file.set_target_directory_for_copy(self._str_target_directory_for_safety_copy)
 
     def _init_investments_list_column_names(self) -> None:
+        """Übernimmt die Spaltennamen aus der Investment-Tabellendefinition."""
 
         self._str_investments_date_column_name = (
             myInvestmentsDefinition.TUPLE_INVESTMENTS_DATE)[self._index_tuple.OPTION_NAME]
@@ -206,13 +210,9 @@ class MyInvestments(mySQLDataBase.MySQLDataBase):
         self._str_investments_performance_column_name = (
             myInvestmentsDefinition.TUPLE_INVESTMENTS_PERFORMANCE)[self._index_tuple.OPTION_NAME]
 
+    # Investmentbewertung und automatische Orders
     def evaluate_total_investments(self) -> None:
-        """ the function evaluates the total investments as follows
-            - overall spending form orders
-            - overall spending form sales
-            - total order positions
-            - total selling positions
-        """
+        """Berechnet Gesamtwerte aus Orders und Verkäufen und speichert sie."""
 
         _total_overall_spending: float = round(self._my_orders.get_overall_spending() + self.get_overall_sales_spending(), 2)
         _total_order_position: float = round(self._my_orders.get_total_position(), 2)
@@ -223,6 +223,7 @@ class MyInvestments(mySQLDataBase.MySQLDataBase):
                                                                 _total_selling_position)
 
     def evaluate_individual_shares(self) -> None:
+        """Bewertet einzelne Positionen und verbucht Verkäufe bei erfüllten Regeln."""
 
         if self._list_distinct_isin_list:
 
@@ -268,38 +269,48 @@ class MyInvestments(mySQLDataBase.MySQLDataBase):
                             self._my_orders.delete_order_id(order_elem)
 
     def perform_automatic_investments(self) -> None:
+        """Startet die automatische Orderverarbeitung."""
 
         self._my_orders.automatic_order()
 
+    # Abfragen und Weiterleitung an die passenden Tabellen
     def get_latest_invest_data(self) -> tuple:
+        """Liefert den zuletzt gespeicherten Investment-Datensatz."""
 
         return self._my_table_sql_investments_list.get_latest_invest_data()
 
     def get_all_invest_data(self) -> list[tuple]:
+        """Liefert alle gespeicherten Investment-Datensätze."""
 
         return self._my_table_sql_investments_list.get_all_invest_data()
 
     def get_distinct_isin_list(self) -> list:
+        """Liefert die unterschiedlichen ISINs der aktuellen Orderliste."""
 
         return  self._list_distinct_isin_list
 
     def get_performance_vs_date_data(self) -> list[tuple]:
+        """Liefert die Performancewerte zusammen mit ihren Datumsangaben."""
 
         return self._my_table_sql_investments_list.get_performance_vs_date_data()
 
     def get_overall_sales_spending(self) -> float:
+        """Liefert die Summe der Ausgaben aller Verkäufe."""
 
         return self._my_table_sql_sales_list.get_overall_sales_spending()
 
     def get_overall_sales_selling_position(self) -> float:
+        """Liefert die Summe der Verkaufswerte aller Verkäufe."""
 
         return self._my_table_sql_sales_list.get_overall_sales_selling_position()
 
     def get_today_share_sales(self) -> list[tuple]:
+        """Liefert alle Verkäufe des heutigen Datums."""
 
         return self._my_table_sql_sales_list.get_today_share_sales()
 
     def get_share_sales_by_date(self, str_date: str) -> list[tuple]:
+        """Liefert Verkäufe für das angegebene Datum im Format `yyyy-mm-dd`."""
 
         return self._my_table_sql_sales_list.get_share_sales_by_date(str_date)
 

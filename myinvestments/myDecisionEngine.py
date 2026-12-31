@@ -19,14 +19,20 @@ STR_JSON_FILE_NAME: str = 'rules.json'
 
 # Vorgesehene Felder und Datentypen der Entscheidungsregeln.
 SCHEMA = {
-    "id": {"type": "integer"},
-    "name": {"type": "string"},
-    "condition": {"type": "string"},
-    "operator": {"type": "string"},
-    "param_1": {"type": "float"},
-    "param_2": {"type": "integer"},
-    "action": {"type": "string"},
-    "text": {"type": "string"}
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "id": {"type": "integer"},
+            "name": {"type": "string"},
+            "condition": {"type": "string"},
+            "operator": {"type": "string"},
+            "param_1": {"type": "number"},
+            "param_2": {"type": ["integer", "string"]},
+            "action": {"type": "string"},
+            "text": {"type": "string"}
+        }
+    }
 }
 
 
@@ -45,8 +51,15 @@ class MyDecisionEngine():
 
     _operators: dict = dataclasses.field(repr=False, default_factory=dict)
 
+    p1: float = dataclasses.field(init=False, default=0.0)
+
+    p2: int | str = dataclasses.field(init=False, default=0)
+
     def __init__(self, str_working_directory: Optional[str] = None, str_json_file_name: Optional[str] = None) -> None:
         """Initialisiert Dateipfade, Regelwerk und unterstützte Vergleichsoperatoren."""
+
+        self.p1 = 0.0
+        self.p2 = 0
 
         # Dateizugriff ohne zusätzliche Konfiguration initialisieren
         self._my_file = myFileBase.MyFileBase()
@@ -121,13 +134,13 @@ class MyDecisionEngine():
 
         for rule in self._json_rules:
 
+            self.p1 = rule["param_1"]
+
+            self.p2 = rule["param_2"]
+
             cond_type = rule["condition"]
 
             op_str = rule["operator"]
-
-            p1 = rule["param_1"]  # Schwellenwert (z.B. 5%)
-
-            p2 = rule["param_2"]  # Zeitraum (z.B. 1 Werktag)
 
             # Prüfen, ob der passende Operator existiert
             if op_str not in self._operators:
@@ -136,14 +149,15 @@ class MyDecisionEngine():
 
             op_func = self._operators[op_str]
 
-            # Dynamische Auswertung basierend auf dem Zeitraum (param_2)
-            # Wir holen uns aus den Marktdaten den realen Wert für diesen Zeitraum
-            actual_value = market_data.get(cond_type, {}).get(p2)
+            condition_data = market_data.get(cond_type, {})
 
-            if actual_value is not None:
-                # Messwert mit dem Grenzwert der Regel vergleichen
-                if op_func(actual_value, p1):
+            if self.p2 == "Infinity":
+                actual_values = condition_data.values()
+            else:
+                actual_values = (condition_data.get(self.p2),)
 
+            for actual_value in actual_values:
+                if actual_value is not None and op_func(actual_value, self.p1):
                     triggered_actions.append({
                         "id": rule["id"],
                         "name": rule["name"],
@@ -151,6 +165,7 @@ class MyDecisionEngine():
                         "message": rule["text"],
                         "actual_value": actual_value
                     })
+                    break
 
         return triggered_actions
 

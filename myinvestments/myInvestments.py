@@ -229,44 +229,54 @@ class MyInvestments(mySQLDataBase.MySQLDataBase):
 
             for elem in self._list_distinct_isin_list:
 
+                # total losses
+                share_market_data = self._my_orders.get_order_negative_performance_per_isin(elem)
+
+                result = self._my_decision_engine.evaluate(share_market_data)
+
+                if len(result) > 0:
+                    self.perform_automatic_selling(elem, result)
+
+                # further losses
                 share_market_data = {'change_percentage': self._my_performance_watch_list.get_performance_change_from_one_five_twenty_days_per_quote_isin(elem)}
                 share_market_data.update(self._my_scores_time_series.get_score_value_one_five_twenty_delta_one_per_isin(elem))
 
                 result = self._my_decision_engine.evaluate(share_market_data)
 
                 if len(result) > 0:
+                    self.perform_automatic_selling(elem, result)
 
-                    isin_name = self._my_static_list.get_quote_name_for_isin(elem)
+    def perform_automatic_selling(self, str_isin, list_decision_result) -> None:
 
-                    isin_currency = self._my_static_list.get_quote_currency_for_isin(elem)
+        isin_name = self._my_static_list.get_quote_name_for_isin(str_isin)
 
-                    isin_orders =  self._my_orders.get_order_ids_per_isin(elem)
+        isin_currency = self._my_static_list.get_quote_currency_for_isin(str_isin)
 
-                    self.logger.info(f'--- isin: {elem} ---')
-                    self.logger.info(f'Decision result: {result}')
-                    self.logger.info(f'Orders: {isin_orders} ---')
+        isin_orders = self._my_orders.get_order_ids_per_isin(str_isin)
 
-                    self._my_performance_assessment.set_performance_vector(
-                        self._my_orders.get_today_performance_vector_per_isin(elem))
+        self.logger.info(f'--- isin: {str_isin} ---')
+        self.logger.info(f'Decision result: {list_decision_result}')
+        self.logger.info(f'Orders: {isin_orders} ---')
 
-                    self._my_performance_assessment.set_list_order_vectors(
-                        self._my_orders.get_order_vectors_per_isin(elem))
+        self._my_performance_assessment.set_performance_vector(
+            self._my_orders.get_today_performance_vector_per_isin(str_isin))
 
-                    fin_figures = self._my_performance_assessment.calc_total_performance_of_share()
-                    self.logger.info(f'Financial figures result: {fin_figures}')
+        self._my_performance_assessment.set_list_order_vectors(
+            self._my_orders.get_order_vectors_per_isin(str_isin))
 
-                    self._my_table_sql_sales_list.sell_shares(elem,
-                                                              isin_name,
-                                                              isin_currency,
-                                                              fin_figures["position"],
-                                                              fin_figures["spending"],
-                                                              result)
+        fin_figures = self._my_performance_assessment.calc_total_performance_of_share()
+        self.logger.info(f'Financial figures result: {fin_figures}')
 
-                    if len(isin_orders) > 0:
+        self._my_table_sql_sales_list.sell_shares(str_isin,
+                                                  isin_name,
+                                                  isin_currency,
+                                                  fin_figures["position"],
+                                                  fin_figures["spending"],
+                                                  list_decision_result)
 
-                        for order_elem in isin_orders:
-
-                            self._my_orders.delete_order_id(order_elem)
+        if len(isin_orders) > 0:
+            for order_elem in isin_orders:
+                self._my_orders.delete_order_id(order_elem)
 
     def perform_automatic_investments(self) -> None:
         """Startet die automatische Orderverarbeitung."""
@@ -314,6 +324,19 @@ class MyInvestments(mySQLDataBase.MySQLDataBase):
 
         return self._my_table_sql_sales_list.get_share_sales_by_date(str_date)
 
+    def close_investments(self) -> None:
+
+        self._my_static_list.close_sql_data_base()
+        self._my_orders.close_sql_data_base()
+        self._my_exchange.close_sql_data_base()
+        self._my_performance_watch_list.close_sql_data_base()
+        self._my_scores_time_series.close_sql_data_base()
+        self._my_table_sql_investments_list.close_sql_data_base()
+        self._my_table_sql_sales_list.close_sql_data_base()
+        self._my_performance_assessment.close_sql_data_base()
+        self._my_file.close()
+
+
 if __name__ == "__main__":
 
     my_investments_list = MyInvestments()
@@ -329,3 +352,4 @@ if __name__ == "__main__":
     # print(f'---- the overall selling_positon is: {my_investments_list.get_overall_sales_selling_position()}')
     print(f'---- the latest invest data is: {my_investments_list.get_latest_invest_data()}')
     # print(my_investments_list.get_today_share_sales())
+    my_investments_list.close_investments()
